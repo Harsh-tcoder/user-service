@@ -1,49 +1,35 @@
+
 name: Template Sync
 
 on:
-  schedule:
-    - cron: '0 9 * * MON'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow_ref }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: template-sync-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   repo-sync:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
-    steps:
-      - name: Generate token to read from source repo
-        id: generate_token
-        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
-        with:
-          app-id: ${{ secrets.VILNACRM_APP_ID }}
-          private-key: ${{ secrets.VILNACRM_APP_PRIVATE_KEY }}
-          owner: ${{ github.repository_owner }}
-          repositories: |
-            ${{ github.event.repository.name }}
-            php-service-template
-          permission-contents: write
-          permission-issues: write
-          permission-pull-requests: write
+    permissions:
+      contents: write
+      pull-requests: write
 
+    steps:
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
-          token: ${{ steps.generate_token.outputs.token }}
           persist-credentials: false
 
-      - name: actions-template-sync
+      - name: Synchronize upstream template
         uses: AndreasAugustin/actions-template-sync@8a0f668b83c32a0f673353086d74f12b8853d4f5
         with:
-          source_gh_token: ${{ steps.generate_token.outputs.token }}
-          target_gh_token: ${{ steps.generate_token.outputs.token }}
+          source_gh_token: ${{ secrets.GITHUB_TOKEN }}
+          target_gh_token: ${{ secrets.GITHUB_TOKEN }}
           source_repo_path: VilnaCRM-Org/php-service-template
           upstream_branch: main
-          pr_labels: template_sync
-          is_force_push_pr: true
