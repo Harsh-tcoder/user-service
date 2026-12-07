@@ -4,55 +4,22 @@ on:
   pull_request:
     branches: ['main']
 
-permissions:
-  contents: read
-
-concurrency:
-  group: ${{ github.workflow_ref }}-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
   bats_core_tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 140
     name: Run Bats Core Tests
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
-        with:
-          persist-credentials: false
-
-      - uses: shivammathur/setup-php@7c071dfe9dc99bdf297fa79cb49ea005b9fcadbc
-        with:
-          php-version: ${{ vars.PHP_VERSION }}
-
-      - name: Install Dependencies
-        run: composer install -q --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
 
       - name: Start Application
         run: make start
 
-      - name: Install Bats
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y bats
-
-      - name: Install Bats plugins
-        run: |
-          rm -rf tests/CLI/bats/bats-support tests/CLI/bats/bats-assert
-          for plugin in bats-support bats-assert; do
-            for attempt in 1 2 3; do
-              if git clone --depth 1 "https://github.com/bats-core/${plugin}.git" "tests/CLI/bats/${plugin}"; then
-                break
-              fi
-
-              if [ "$attempt" -eq 3 ]; then
-                exit 1
-              fi
-
-              sleep $((attempt * 10))
-            done
-          done
+      - name: Setup Bats and bats libs
+        uses: bats-core/bats-action@e424f8b8f722bf06a64acb1e10d8c437cd4170e6 # 2.0.0
+        with:
+          support-path: ${{ github.workspace }}/tests/CLI/bats/bats-support
+          assert-path: ${{ github.workspace }}/tests/CLI/bats/bats-assert
 
       - name: Run Bats tests
         run: make bats
