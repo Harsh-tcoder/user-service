@@ -26,6 +26,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install pnpm
+        run: npm install --global pnpm@12.26.0
+
       - name: Synchronize upstream template
         uses: AndreasAugustin/actions-template-sync@8a0f668b83c32a0f673353086d74f12b8853d4f5
         with:
@@ -33,3 +36,8 @@ jobs:
           target_gh_token: ${{ secrets.TEMPLATE_SYNC_TOKEN }}
           source_repo_path: VilnaCRM-Org/php-service-template
           upstream_branch: main
+          is_allow_hooks: true
+          hooks: >
+            precommit:
+              commands:
+                - cd tests/Load && pnpm install --lockfile-only
