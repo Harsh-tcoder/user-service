@@ -14,7 +14,7 @@ concurrency:
 jobs:
   repo-sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     permissions:
       contents: write
@@ -29,26 +29,55 @@ jobs:
       - name: Install pnpm
         run: npm install --global pnpm@12.26.0
 
-      - name: Install yq
-        run: sudo snap install yq
-
-      - name: Synchronize upstream template
+      - name: Prepare upstream synchronization
         uses: AndreasAugustin/actions-template-sync@8a0f668b83c32a0f673353086d74f12b8853d4f5
         with:
           source_gh_token: ${{ secrets.TEMPLATE_SYNC_TOKEN }}
           target_gh_token: ${{ secrets.TEMPLATE_SYNC_TOKEN }}
           source_repo_path: VilnaCRM-Org/php-service-template
           upstream_branch: main
-          pr_branch_name_prefix: chore/template_sync_validation_2
-          is_allow_hooks: true
-          hooks: >
-            precommit:
-              commands:
-                - set -e
-                - cd tests/Load && pnpm install --lockfile-only
-                - echo "===== LOCKFILE STATUS ====="
-                - git status --short
-                - echo "===== LOCKFILE DIFF ====="
-                - git diff -- tests/Load/pnpm-lock.yaml
-                - echo "===== LOCKFILE OVERRIDES ====="
-                - grep -n -A 4 '^overrides:' tests/Load/pnpm-lock.yaml || true
+          pr_branch_name_prefix: chore/template_sync_split_validation
+          steps: "prechecks,pull"
+
+      - name: Regenerate and validate Load test lockfile
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cd tests/Load
+
+          echo "===== REGENERATE LOCKFILE ====="
+          pnpm install --lockfile-only
+
+          echo "===== VERIFY FROZEN INSTALL ====="
+          pnpm install --frozen-lockfile
+
+          cd ../..
+
+          echo "===== CHECK UNRESOLVED MERGE CONFLICTS ====="
+          conflicts="$(git diff --name-only --diff-filter=U)"
+
+          if [ -n "$conflicts" ]; then
+            echo "ERROR: Unresolved merge conflicts remain:"
+            echo "$conflicts"
+            exit 1
+          fi
+
+          echo "===== STAGE REGENERATED LOCKFILE ====="
+          git add tests/Load/pnpm-lock.yaml
+
+          echo "===== FINAL STATUS ====="
+          git status --short
+
+          echo "===== VERIFY OVERRIDES ====="
+          grep -n -A 4 '^overrides:' tests/Load/pnpm-lock.yaml
+
+      - name: Commit, push and create pull request
+        uses: AndreasAugustin/actions-template-sync@8a0f668b83c32a0f673353086d74f12b8853d4f5
+        with:
+          source_gh_token: ${{ secrets.TEMPLATE_SYNC_TOKEN }}
+          target_gh_token: ${{ secrets.TEMPLATE_SYNC_TOKEN }}
+          source_repo_path: VilnaCRM-Org/php-service-template
+          upstream_branch: main
+          pr_branch_name_prefix: chore/template_sync_split_validation
+          steps: "commit,push,pr"
