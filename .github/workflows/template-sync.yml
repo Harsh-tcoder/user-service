@@ -44,4 +44,11 @@ jobs:
           hooks: >
             precommit:
               commands:
+                - set -e
                 - cd tests/Load && pnpm install --lockfile-only
+                - echo "===== LOCKFILE STATUS ====="
+                - git status --short
+                - echo "===== LOCKFILE DIFF ====="
+                - git diff -- tests/Load/pnpm-lock.yaml
+                - echo "===== LOCKFILE OVERRIDES ====="
+                - grep -n -A 4 '^overrides:' tests/Load/pnpm-lock.yaml || true
