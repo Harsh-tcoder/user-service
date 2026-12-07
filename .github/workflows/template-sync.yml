@@ -36,7 +36,7 @@ jobs:
           target_gh_token: ${{ secrets.TEMPLATE_SYNC_TOKEN }}
           source_repo_path: VilnaCRM-Org/php-service-template
           upstream_branch: main
-          pr_branch_name_prefix: chore/template_sync_validation
+          pr_branch_name_prefix: chore/template_sync_validation_2
           is_allow_hooks: true
           hooks: >
             precommit:
