@@ -26,114 +26,19 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install pnpm
-        run: npm install --global pnpm@12.26.0
-
-      - name: Prepare upstream synchronization
-        uses: AndreasAugustin/actions-template-sync@8a0f668b83c32a0f673353086d74f12b8853d4f5
-        with:
-          source_gh_token: ${{ secrets.TEMPLATE_SYNC_TOKEN }}
-          target_gh_token: ${{ secrets.TEMPLATE_SYNC_TOKEN }}
-          source_repo_path: VilnaCRM-Org/php-service-template
-          upstream_branch: main
-          pr_branch_name_prefix: chore/template_sync_split_validation
-          steps: "prechecks,pull"
-
-      - name: Regenerate and validate Load test lockfile
-        shell: bash
+      - name: Install required tools
         run: |
-          set -euo pipefail
+          npm install --global pnpm@12.26.0
 
-          cd tests/Load
+          sudo curl -fsSL \
+            https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64 \
+            -o /usr/local/bin/yq
 
-          echo "===== REGENERATE LOCKFILE ====="
-          pnpm install --lockfile-only
+          sudo chmod +x /usr/local/bin/yq
 
-          echo "===== VERIFY FROZEN INSTALL ====="
-          pnpm install --frozen-lockfile
+          yq --version
 
-          cd ../..
-
-          echo "===== GIT STATUS ====="
-          git status --short
-
-          echo "===== UNMERGED INDEX STAGES ====="
-          git ls-files -u
-
-          echo "===== REMOVE GENERATED NODE MODULES ====="
-          rm -rf tests/Load/node_modules
-
-          echo "===== RESOLVE IDENTICAL-CONTENT CONFLICTS ====="
-          python3 - <<'PY'
-          import subprocess
-          from collections import defaultdict
-
-          result = subprocess.run(
-              ["git", "ls-files", "-u", "-z"],
-              check=True,
-              capture_output=True,
-          )
-
-          entries = defaultdict(dict)
-
-          for record in result.stdout.split(b"\0"):
-              if not record:
-                  continue
-
-              metadata, path = record.split(b"\t", 1)
-              mode, blob, stage = metadata.decode().split()
-              entries[path.decode()][stage] = (mode, blob)
-
-          resolved = []
-          different = []
-
-          for path, stages in entries.items():
-              ours = stages.get("2")
-              theirs = stages.get("3")
-
-              if ours and theirs and ours[1] == theirs[1]:
-                  mode, blob = ours
-                  subprocess.run(
-                      [
-                          "git",
-                          "update-index",
-                          "--cacheinfo",
-                          f"{mode},{blob},{path}",
-                      ],
-                      check=True,
-                  )
-                  resolved.append(path)
-              else:
-                  different.append(path)
-
-          print(f"Identical-content conflicts resolved: {len(resolved)}")
-          for path in resolved:
-              print(f"  Resolved: {path}")
-
-          print(f"Conflicts with different or missing versions: {len(different)}")
-          for path in different:
-              print(f"  Still unresolved: {path}")
-          PY
-
-          echo "===== CHECK UNRESOLVED MERGE CONFLICTS ====="
-          conflicts="$(git diff --name-only --diff-filter=U)"
-
-          if [ -n "$conflicts" ]; then
-            echo "ERROR: Conflicts with different content remain:"
-            echo "$conflicts"
-            exit 1
-          fi
-
-          echo "===== STAGE REGENERATED LOCKFILE ====="
-          git add tests/Load/pnpm-lock.yaml
-
-          echo "===== FINAL STATUS ====="
-          git status --short
-
-          echo "===== VERIFY OVERRIDES ====="
-          grep -n -A 4 '^overrides:' tests/Load/pnpm-lock.yaml
-
-      - name: Commit, push and create pull request
+      - name: Synchronize upstream template
         uses: AndreasAugustin/actions-template-sync@8a0f668b83c32a0f673353086d74f12b8853d4f5
         with:
           source_gh_token: ${{ secrets.TEMPLATE_SYNC_TOKEN }}
@@ -141,4 +46,8 @@ jobs:
           source_repo_path: VilnaCRM-Org/php-service-template
           upstream_branch: main
           pr_branch_name_prefix: chore/template_sync_split_validation
-          steps: "commit,push,pr"
+          is_allow_hooks: true
+          hooks: >
+            precommit:
+              commands:
+                - bash .github/scripts/template-sync-precommit.sh
