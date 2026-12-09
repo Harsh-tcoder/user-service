@@ -21,9 +21,17 @@ jobs:
       pull-requests: write
 
     steps:
-      - name: Checkout
+      - name: Checkout target baseline
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
         with:
+          ref: main
+          persist-credentials: false
+
+      - name: Checkout workflow configuration
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          ref: investigate-template-sync
+          path: workflow-config
           persist-credentials: false
 
       - name: Install required tools
@@ -52,4 +60,4 @@ jobs:
           hooks: |
             precommit:
               commands:
-                - bash .github/scripts/template-sync-precommit.sh
+                - bash workflow-config/.github/scripts/template-sync-precommit.sh
