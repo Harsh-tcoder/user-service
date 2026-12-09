@@ -44,7 +44,8 @@ jobs:
         with:
           source_gh_token: ${{ secrets.TEMPLATE_SYNC_TOKEN }}
           target_gh_token: ${{ secrets.TEMPLATE_SYNC_TOKEN }}
-          source_repo_path: VilnaCRM-Org/php-service-template
+          source_repo_path: Harsh-tcoder/php-service-template
+          source_branch: template-sync-test
           upstream_branch: main
           pr_branch_name_prefix: chore/template_sync_repaired
           is_allow_hooks: true
