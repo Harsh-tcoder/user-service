@@ -14,7 +14,7 @@ concurrency:
 jobs:
   repo-sync:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     permissions:
       contents: write
@@ -26,10 +26,30 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install required tools
+        run: |
+          npm install --global pnpm@12.26.0
+
+          sudo curl -fsSL \
+            https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64 \
+            -o /usr/local/bin/yq
+
+          sudo chmod +x /usr/local/bin/yq
+
+          yq --version
+          pnpm --version
+
       - name: Synchronize upstream template
-        uses: AndreasAugustin/actions-template-sync@8a0f668b83c32a0f673353086d74f12b8853d4f5
+        uses: Harsh-tcoder/actions-template-sync@25c292b9b6fc0e92314b64f55ba6e6c01738f8d4
         with:
           source_gh_token: ${{ secrets.TEMPLATE_SYNC_TOKEN }}
           target_gh_token: ${{ secrets.TEMPLATE_SYNC_TOKEN }}
-          source_repo_path: VilnaCRM-Org/php-service-template
+          source_repo_path: Harsh-tcoder/php-service-template
+          source_branch: template-sync-test
           upstream_branch: main
+          pr_branch_name_prefix: chore/template_sync_repaired
+          is_allow_hooks: true
+          hooks: |
+            precommit:
+              commands:
+                - bash .github/scripts/template-sync-precommit.sh
