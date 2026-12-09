@@ -1,0 +1,2 @@
+Template synchronization validation test.
+Created to verify upstream changes are committed and submitted through a pull request.
