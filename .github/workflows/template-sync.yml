@@ -53,6 +53,11 @@ jobs:
           pnpm install --frozen-lockfile
 
           cd ../..
+          echo "===== GIT STATUS ====="
+          git status --short
+
+          echo "===== UNMERGED INDEX STAGES ====="
+          git ls-files -u
 
           echo "===== CHECK UNRESOLVED MERGE CONFLICTS ====="
           conflicts="$(git diff --name-only --diff-filter=U)"
