@@ -37,17 +37,18 @@ jobs:
           sudo chmod +x /usr/local/bin/yq
 
           yq --version
+          pnpm --version
 
       - name: Synchronize upstream template
-        uses: AndreasAugustin/actions-template-sync@8a0f668b83c32a0f673353086d74f12b8853d4f5
+        uses: Harsh-tcoder/actions-template-sync@25c292b9b6fc0e92314b64f55ba6e6c01738f8d4
         with:
           source_gh_token: ${{ secrets.TEMPLATE_SYNC_TOKEN }}
           target_gh_token: ${{ secrets.TEMPLATE_SYNC_TOKEN }}
           source_repo_path: VilnaCRM-Org/php-service-template
           upstream_branch: main
-          pr_branch_name_prefix: chore/template_sync_split_validation
+          pr_branch_name_prefix: chore/template_sync_repaired
           is_allow_hooks: true
-          hooks: >
+          hooks: |
             precommit:
               commands:
                 - bash .github/scripts/template-sync-precommit.sh
