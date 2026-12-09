@@ -55,7 +55,7 @@ jobs:
           source_repo_path: Harsh-tcoder/php-service-template
           source_branch: template-sync-test
           upstream_branch: main
-          pr_branch_name_prefix: chore/template_sync_composer_fix
+          pr_branch_name_prefix: chore/template_sync_baseline_test
           is_allow_hooks: true
           hooks: |
             precommit:
